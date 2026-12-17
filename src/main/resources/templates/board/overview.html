@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Styrelsen')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: header('styrelsen')}"></th:block>
+
+<main class="page" th:with="o=${overview}">
+  <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+  <div class="page__head">
+    <div>
+      <h1>Styrelsen</h1>
+      <p class="lead" th:text="'De kommande sju dagarna, ' + ${#temporals.format(o.from, 'd MMMM')} + ' till ' + ${#temporals.format(o.to, 'd MMMM')} + '.'">De kommande sju dagarna.</p>
+    </div>
+  </div>
+
+  <section class="stats" aria-label="Siffror">
+    <div class="stat">
+      <p class="stat__value" th:text="${o.booked}">18</p>
+      <p class="stat__label">bokade pass</p>
+    </div>
+    <div class="stat">
+      <p class="stat__value"><span th:text="${o.percentBooked()}">26</span><small>%</small></p>
+      <p class="stat__label">av lediga pass är bokade</p>
+      <span class="meter" aria-hidden="true"><span class="meter__fill" th:style="'width:' + ${o.percentBooked()} + '%'"></span></span>
+    </div>
+    <div class="stat">
+      <p class="stat__value" th:text="${o.blocked}">2</p>
+      <p class="stat__label">spärrade för service</p>
+    </div>
+  </section>
+
+  <div class="board">
+    <section class="panel" aria-labelledby="block-heading">
+      <h2 id="block-heading">Spärra ett pass</h2>
+      <p class="panel__lead">Till exempel för service eller städning. Bara lediga pass kan spärras.</p>
+      <form class="form" th:action="@{/styrelsen/sparra}" method="post">
+        <label class="field">
+          <span>Tvättstuga</span>
+          <select name="rum" required>
+            <option th:each="room : ${o.rooms}" th:value="${room.id}" th:text="${room.name}">Tvättstuga A</option>
+          </select>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Datum</span>
+            <input type="date" name="datum" required th:min="${today}" th:max="${today.plusDays(14)}" th:value="${today.plusDays(1)}">
+          </label>
+          <label class="field">
+            <span>Pass</span>
+            <select name="pass" required>
+              <option th:each="slot : ${slots}" th:value="${slot}" th:text="${slot.label()}">07–10</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Orsak</span>
+          <input type="text" name="orsak" maxlength="120" placeholder="Service av tvättmaskin 2">
+        </label>
+        <button class="button" type="submit">Spärra passet</button>
+      </form>
+    </section>
+
+    <section class="panel panel--wide" aria-labelledby="list-heading">
+      <h2 id="list-heading">Alla bokningar</h2>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(o.bookings)}">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Dag</th><th scope="col">Tid</th><th scope="col">Tvättstuga</th><th scope="col">Vem</th><th scope="col"><span class="visually-hidden">Åtgärd</span></th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="b : ${o.bookings}" th:classappend="${b.kind.name() == 'BLOCKED'} ? 'is-blocked'">
+              <td th:text="${#temporals.format(b.date, 'EEE d MMM')}">ons 16 dec</td>
+              <td class="num" th:text="${b.slot.label()}">16–19</td>
+              <td th:text="${b.roomName}">Tvättstuga A</td>
+              <td>
+                <span th:if="${b.kind.name() == 'BOOKING'}" th:text="'Lgh ' + ${b.apartment}">Lgh 1204</span>
+                <span th:unless="${b.kind.name() == 'BOOKING'}" class="tag tag--blocked" th:text="${b.note}">Service</span>
+              </td>
+              <td class="table__action">
+                <form th:action="@{/bokningar/{id}/avboka(id=${b.id})}" method="post">
+                  <input type="hidden" name="tillbaka" value="/styrelsen">
+                  <button class="link-button" type="submit" th:text="${b.kind.name() == 'BLOCKED'} ? 'Ta bort spärr' : 'Avboka'">Avboka</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" th:if="${#lists.isEmpty(o.bookings)}">Inga bokningar de kommande sju dagarna.</p>
+    </section>
+  </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

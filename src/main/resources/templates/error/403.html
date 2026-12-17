@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ingen behörighet')}"></head>
+<body class="login-page">
+<main class="message-page">
+  <p class="message-page__code">403</p>
+  <h1>Bara för styrelsen</h1>
+  <p class="lead">Ditt konto har inte behörighet till den här sidan.</p>
+  <a class="button" href="/boka">Till bokningen</a>
+</main>
+</body>
+</html>

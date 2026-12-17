@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Logga in')}"></head>
+<body class="login-page">
+<p class="demo-ribbon" th:if="${demo}">
+  <strong>Demo</strong> · BRF Lönnen finns inte på riktigt. Allt du bokar återställs var sjätte timme.
+</p>
+
+<main class="login">
+  <div class="login__intro">
+    <svg class="login__mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3" y="2" width="26" height="28" rx="6" fill="currentColor"/>
+      <path d="M3 10.5h26" stroke="var(--brand-ink)" stroke-opacity=".35" stroke-width="1.4"/>
+      <circle cx="8.2" cy="6.3" r="1.5" fill="var(--brand-ink)"/>
+      <rect x="16.5" y="5.1" width="8.5" height="2.4" rx="1.2" fill="var(--brand-ink)" fill-opacity=".75"/>
+      <circle cx="16" cy="20.2" r="6.6" fill="none" stroke="var(--brand-ink)" stroke-width="2.2"/>
+      <path d="M12.3 21.4c1.6-1.3 3-1.3 4.5 0s2.9 1.3 3.9.1" fill="none" stroke="var(--brand-ink)" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <p class="login__org">BRF Lönnen</p>
+    <h1>Boka tvättstugan</h1>
+    <p class="lead">Se lediga tider i båda tvättstugorna och boka ditt pass på några sekunder.</p>
+  </div>
+
+  <div class="login__card">
+    <p class="flash flash--error" th:if="${param.fel}" role="alert">Fel e-post eller lösenord.</p>
+    <p class="flash flash--success" th:if="${param.utloggad}" role="status">Du är utloggad.</p>
+
+    <section class="demo-login" th:if="${demo}" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Prova direkt</h2>
+      <form th:each="account : ${demoAccounts}" th:action="@{/login}" method="post">
+        <input type="hidden" name="username" th:value="${account.email()}">
+        <input type="hidden" name="password" th:value="${account.password()}">
+        <button class="account-button" type="submit">
+          <span class="account-button__avatar" th:text="${#strings.substring(account.name(), 0, 1)}">A</span>
+          <span class="account-button__text">
+            <strong th:text="${account.name()}">Anna Lindqvist</strong>
+            <span th:text="${account.label()}">Boende i lgh 1103</span>
+          </span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <p class="divider"><span>eller med e-post</span></p>
+    </section>
+
+    <form class="form" th:action="@{/login}" method="post">
+      <h2 th:unless="${demo}">Logga in</h2>
+      <label class="field">
+        <span>E-post</span>
+        <input type="email" name="username" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Lösenord</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="button button--block" type="submit">Logga in</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mina bokningar')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: header('mina')}"></th:block>
+
+<main class="page page--narrow">
+  <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+  <div class="page__head">
+    <div>
+      <h1>Mina bokningar</h1>
+      <p class="lead" th:if="${me.apartment() != null}" th:text="'Kommande pass för lägenhet ' + ${me.apartment()} + '. De gäller för alla i hushållet.'">Kommande pass för lägenhet 1103.</p>
+    </div>
+  </div>
+
+  <ol class="bookings" th:unless="${#lists.isEmpty(mine)}">
+    <li class="booking" th:each="booking : ${mine}">
+      <div class="booking__date" aria-hidden="true">
+        <span class="booking__weekday" th:text="${#temporals.format(booking.date, 'EEE')}">ons</span>
+        <span class="booking__day" th:text="${#temporals.format(booking.date, 'd')}">16</span>
+        <span class="booking__month" th:text="${#temporals.format(booking.date, 'MMM')}">dec</span>
+      </div>
+      <div class="booking__body">
+        <p class="booking__when" th:text="${#temporals.format(booking.date, 'EEEE d MMMM')} + ', ' + ${booking.slot.label()}">onsdag 16 december, 16–19</p>
+        <p class="booking__where" th:text="${booking.roomName}">Tvättstuga A</p>
+      </div>
+      <form th:action="@{/bokningar/{id}/avboka(id=${booking.id})}" method="post">
+        <input type="hidden" name="tillbaka" value="/mina">
+        <button class="button button--quiet" type="submit"
+                th:attr="aria-label='Avboka ' + ${#temporals.format(booking.date, 'EEEE d MMMM')} + ', ' + ${booking.slot.label()}">Avboka</button>
+      </form>
+    </li>
+  </ol>
+
+  <div class="empty" th:if="${#lists.isEmpty(mine)}">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="10" y="6" width="44" height="52" rx="9" fill="none" stroke="currentColor" stroke-width="3"/>
+      <circle cx="32" cy="35" r="13" fill="none" stroke="currentColor" stroke-width="3"/>
+      <circle cx="20" cy="15" r="2.4" fill="currentColor"/><circle cx="27" cy="15" r="2.4" fill="currentColor"/>
+    </svg>
+    <h2>Inga pass bokade</h2>
+    <p>Ert hushåll har inget kommande pass i tvättstugan.</p>
+    <a class="button" th:href="@{/boka}">Boka en tid</a>
+  </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

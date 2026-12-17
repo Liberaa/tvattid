@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Boka')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: header('boka')}"></th:block>
+
+<main class="page" th:with="back=@{/boka(rum=${schedule.room.id},vecka=${schedule.days[0].date})}">
+  <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+  <div class="page__head">
+    <div>
+      <h1>Boka tvättid</h1>
+      <p class="lead" th:text="${schedule.room.description}">Källaren i hus A.</p>
+    </div>
+    <p class="quota" th:if="${me.householdId() != null}" th:classappend="${#lists.size(mine) >= maxUpcoming} ? 'is-full'">
+      <span class="quota__dots" aria-hidden="true">
+        <span th:each="i : ${#numbers.sequence(1, maxUpcoming)}" class="quota__dot" th:classappend="${i <= #lists.size(mine)} ? 'is-used'"></span>
+      </span>
+      <span><strong th:text="${#lists.size(mine)} + ' av ' + ${maxUpcoming}">1 av 2</strong> kommande pass bokade<span class="quota__full" th:if="${#lists.size(mine) >= maxUpcoming}">. Avboka ett för att boka nytt.</span></span>
+    </p>
+  </div>
+
+  <div class="toolbar">
+    <nav class="rooms" aria-label="Tvättstugor">
+      <a th:each="room : ${schedule.rooms}"
+         th:href="@{/boka(rum=${room.id},vecka=${schedule.days[0].date})}"
+         th:text="${room.name}"
+         th:classappend="${room.id == schedule.room.id} ? 'is-active'"
+         th:attr="aria-current=${room.id == schedule.room.id} ? 'page'">Tvättstuga A</a>
+    </nav>
+
+    <div class="weeknav">
+      <a class="weeknav__step" th:if="${schedule.previousWeek != null}"
+         th:href="@{/boka(rum=${schedule.room.id},vecka=${schedule.previousWeek})}" aria-label="Föregående vecka">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <span class="weeknav__step is-disabled" th:unless="${schedule.previousWeek != null}" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <p class="weeknav__label">
+        <strong th:text="'Vecka ' + ${schedule.weekNumber}">Vecka 51</strong>
+        <span th:text="${#temporals.format(schedule.days[0].date, 'd MMM')} + ' – ' + ${#temporals.format(schedule.days[6].date, 'd MMM')}">14 dec – 20 dec</span>
+      </p>
+      <a class="weeknav__step" th:if="${schedule.nextWeek != null}"
+         th:href="@{/boka(rum=${schedule.room.id},vecka=${schedule.nextWeek})}" aria-label="Nästa vecka">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <span class="weeknav__step is-disabled" th:unless="${schedule.nextWeek != null}" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <ul class="legend" aria-label="Förklaring">
+    <li><span class="swatch swatch--free"></span>Ledig</li>
+    <li><span class="swatch swatch--mine"></span>Ert pass</li>
+    <li><span class="swatch swatch--taken"></span>Bokad</li>
+    <li><span class="swatch swatch--blocked"></span>Spärrad</li>
+  </ul>
+
+  <section class="week" aria-label="Veckoschema">
+    <div class="week__times" aria-hidden="true">
+      <span class="week__corner"></span>
+      <span class="week__time" th:each="slot : ${schedule.slots}" th:text="${slot.label()}">07–10</span>
+    </div>
+
+    <div class="day" th:each="day : ${schedule.days}" th:classappend="(${day.today} ? 'is-today' : '') + (${day.over()} ? ' is-over' : '')">
+      <h2 class="day__head">
+        <span class="day__name" th:text="${#temporals.format(day.date, 'EEEE')}">måndag</span>
+        <span class="day__date" th:text="${#temporals.format(day.date, 'd MMM')}">14 dec</span>
+        <span class="day__today" th:if="${day.today}">Idag</span>
+      </h2>
+
+      <div class="cell" th:each="cell : ${day.cells}"
+           th:classappend="'cell--' + ${#strings.toLowerCase(cell.state)} + (${highlight != null and cell.bookingId == highlight} ? ' is-new' : '')">
+        <span class="cell__time" th:text="${cell.slot.label()}">07–10</span>
+
+        <th:block th:switch="${cell.state.name()}">
+          <form th:case="'FREE'" class="cell__form" th:action="@{/boka}" method="post">
+            <input type="hidden" name="rum" th:value="${schedule.room.id}">
+            <input type="hidden" name="datum" th:value="${cell.date}">
+            <input type="hidden" name="pass" th:value="${cell.slot}">
+            <button class="cell__book" type="submit"
+                    th:attr="data-time=${cell.slot.label()},aria-label='Boka ' + ${#temporals.format(cell.date, 'EEEE d MMMM')} + ', ' + ${cell.slot.label()}">
+              <span class="cell__idle">Ledig</span>
+              <span class="cell__cta">Boka</span>
+            </button>
+          </form>
+
+          <th:block th:case="'MINE'">
+            <span class="cell__label">Ert pass</span>
+            <form class="cell__action" th:action="@{/bokningar/{id}/avboka(id=${cell.bookingId})}" method="post">
+              <input type="hidden" name="tillbaka" th:value="${back}">
+              <button class="link-button" type="submit"
+                      th:attr="aria-label='Avboka ' + ${#temporals.format(cell.date, 'EEEE d MMMM')} + ', ' + ${cell.slot.label()}">Avboka</button>
+            </form>
+          </th:block>
+
+          <th:block th:case="'TAKEN'">
+            <span class="cell__label" th:text="${cell.detail != null} ? ${cell.detail} : 'Bokad'">Bokad</span>
+            <form class="cell__action" th:if="${cell.bookingId != null}" th:action="@{/bokningar/{id}/avboka(id=${cell.bookingId})}" method="post">
+              <input type="hidden" name="tillbaka" th:value="${back}">
+              <button class="link-button" type="submit">Avboka</button>
+            </form>
+          </th:block>
+
+          <th:block th:case="'BLOCKED'">
+            <span class="cell__label">Spärrad</span>
+            <span class="cell__note" th:text="${cell.detail}">Service</span>
+            <form class="cell__action" th:if="${cell.bookingId != null}" th:action="@{/bokningar/{id}/avboka(id=${cell.bookingId})}" method="post">
+              <input type="hidden" name="tillbaka" th:value="${back}">
+              <button class="link-button" type="submit">Ta bort</button>
+            </form>
+          </th:block>
+
+          <span th:case="'NOT_OPEN'" class="cell__label">Öppnar senare</span>
+          <span th:case="*" class="cell__label cell__label--passed"><span aria-hidden="true">–</span><span class="visually-hidden">Passerat</span></span>
+        </th:block>
+      </div>
+    </div>
+  </section>
+
+  <p class="hint">
+    Ett hushåll kan ha [[${maxUpcoming}]] kommande pass och ett pass per dag. Du kan boka [[${daysAhead}]] dagar framåt och avboka fram tills passet börjar.
+  </p>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

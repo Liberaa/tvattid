@@ -1,0 +1,34 @@
+# The whole app on PostgreSQL: docker compose up, then open http://localhost:8080
+# For development, start only the database (docker compose up db) and run
+# ./mvnw spring-boot:run against it.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: tvattid
+      POSTGRES_USER: tvattid
+      POSTGRES_PASSWORD: tvattid
+    ports:
+      - "5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tvattid -d tvattid"]
+      interval: 2s
+      retries: 15
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DATABASE_URL: jdbc:postgresql://db:5432/tvattid
+      DATABASE_USER: tvattid
+      DATABASE_PASSWORD: tvattid
+    ports:
+      - "8080:8080"
+
+volumes:
+  db:

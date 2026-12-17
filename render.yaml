@@ -1,0 +1,15 @@
+# The public demo on Render: one free web service built from the Dockerfile.
+# It runs on the in-memory database, so it needs no database service.
+services:
+  - type: web
+    name: tvattid
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      # The sites allowed to show the demo in a frame, e.g. https://your-portfolio.example
+      - key: FRAME_ANCESTORS
+        sync: false
